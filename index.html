@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Brasile</title>
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brasile"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b5d45">
+<style>*{box-sizing:border-box;margin:0}body{font:17px/1.4 system-ui,-apple-system,sans-serif;background:#0b5d45;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+#b{width:100%;max-width:340px;text-align:center}#b img{width:96px;border-radius:18px;margin-bottom:16px}h1{font-size:22px;margin-bottom:6px}p{opacity:.85;font-size:15px}
+input{width:100%;margin-top:18px;padding:14px;border-radius:12px;border:0;font:inherit;text-align:center;color:#14261f}
+button{width:100%;margin-top:10px;padding:14px;border-radius:12px;border:0;font:inherit;font-weight:700;background:#ffdf00;color:#14261f}#e{margin-top:12px;color:#ffdf00;min-height:22px;font-size:15px}</style></head>
+<body><div id="b"><img src="icon-180.png" alt=""><h1>Viaggio in Brasile</h1><p id="t">Inserisci la parola d'ordine che ti ha mandato Luigi.</p>
+<form id="f" style="display:none"><input id="p" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="parola d'ordine"><button>Entra</button></form><div id="e"></div></div>
+<script>
+const SALT=Uint8Array.from(atob("uAR72izck+jI7ta/t3XThQ=="),c=>c.charCodeAt(0)),IT=600000,$=i=>document.getElementById(i);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function mk(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:IT,hash:'SHA-256'},k,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function boot(key,save){
+ const r=await fetch('data.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');
+ const b=new Uint8Array(await r.arrayBuffer());
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12));
+ const dv=new DataView(pt),n=dv.getUint32(0),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(pt,4,n)));let off=4+n;const map={};
+ for(const f of meta.files){map[f[0]]=URL.createObjectURL(new Blob([pt.slice(off,off+f[1])],{type:f[2]}));off+=f[1]}
+ const inj='<script>window.__IMG='+JSON.stringify(map)+';(function(){var M=window.__IMG,fx=function(e){if(e.nodeType!==1)return;var l=[e].concat([].slice.call(e.querySelectorAll("[src^=\\"t/\\"],[href^=\\"t/\\"]")));l.forEach(function(x){["src","href"].forEach(function(a){var v=x.getAttribute&&x.getAttribute(a);if(v&&M[v]&&v!==M[v])x.setAttribute(a,M[v])})})};new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fx(m.target);else m.addedNodes.forEach(fx)})}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:["src","href"]})})()<\/script>';
+ if(save)await save();
+ let h=meta.html.replace('<head>','<head>'+inj);
+ document.open();document.write(h);document.close()}
+(async()=>{
+ let jwk=null;try{jwk=JSON.parse(localStorage.getItem('ik'))}catch(e){}
+ if(jwk){try{await boot(await crypto.subtle.importKey('jwk',jwk,{name:'AES-GCM'},false,['decrypt']));return}catch(e){if(e&&e.name==='OperationError')localStorage.removeItem('ik');else{$('t').textContent='Nessuna connessione. Riprova.';$('e').textContent='';return}}}
+ $('f').style.display='block';$('p').focus();
+ $('f').onsubmit=async ev=>{ev.preventDefault();const v=$('p').value.trim().toLowerCase();if(!v)return;$('e').textContent='Controllo...';
+  try{const k=await mk(v);await boot(k,async()=>{try{localStorage.setItem('ik',JSON.stringify(await crypto.subtle.exportKey('jwk',k)))}catch(e){}})}
+  catch(e){$('e').textContent=e&&e.name==='OperationError'?'Parola d\'ordine non corretta.':'Problema di connessione. Riprova.'}}
+})();
+</script></body></html>
